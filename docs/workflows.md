@@ -1,4 +1,4 @@
-﻿# MarketPulse — Application Workflows
+# MarketPulse — Application Workflows
 
 ## 1. Purpose
 
@@ -60,28 +60,29 @@ Public registration creates an active `sales_representative` account only. A sub
 
 ## 4. Company Management Workflow
 
-1. An authorized user creates a company.
-2. The backend validates the submitted information.
-3. The company is saved in MongoDB.
-4. The company appears in the company listing.
-5. Users can search, filter, sort and paginate company records.
-6. Users can open company details.
-7. The company details page displays relevant contacts, activities and buying-intent information.
-8. Authorized users can update, delete or archive company records.
-
-The exact permission to perform each operation must follow the approved role-permission design.
-
+1. An Admin or Sales Manager creates a company. The backend sets the creator from the authenticated user and initializes its intent score, classification, assignment, and archive state.
+2. Admins and Sales Managers can create and update company business fields and assign or unassign companies. Non-null assignments must target an existing, active Sales Representative.
+3. The company is saved in MongoDB and appears in the server-paginated listing.
+4. Users can search by company name, filter by industry, city, country, size, and status, and sort by name, intent score, revenue, or creation date.
+5. Admins and Sales Managers see all non-archived companies and may explicitly include archived records. Sales Representatives see only their assigned companies. Marketing Managers have read-only access to non-archived companies.
+6. Admins and Sales Managers may archive or restore a company. Archiving retains the company and its related records; permanent deletion is not exposed.
+   Archive and restore are idempotent. An archived company must be restored before its business fields or assignment can change. Deactivating an assigned representative does not clear the assignment; inactive representatives cannot receive new assignments.
+7. Company pages display the current intent score and classification. Score calculation belongs to Module 5 and is not implemented by this workflow.
 ## 5. Contact Management Workflow
+
+Task 04 implements paginated, searchable Contacts linked to non-archived Companies. Admins and Sales Managers can manage all Contacts; Sales Representatives can manage Contacts only for companies assigned to them. Marketing Managers do not have Contact access. Contact email is trimmed and lowercased. Deletion is not exposed.
 
 1. A user selects a company.
 2. The user creates a contact associated with that company.
 3. The backend validates and stores the contact.
 4. The contact appears in the company's contact list.
-5. Authorized users can search, update and delete contacts.
+5. Authorized users can search and update contacts. Permanent deletion is not exposed.
 
 A company may have multiple contacts.
 
 ## 6. Lead Management Workflow
+
+Task 04 implements Leads in the seven approved stages (New, Contacted, Qualified, Proposal, Negotiation, Converted, Lost). Each Lead references a Company and active Sales Representative, and may reference a Contact only from that same Company. Admins and Sales Managers manage and assign Leads; Sales Representatives can view/update only their assigned Leads within companies currently assigned to them. Marketing Managers do not have Lead access. Deletion is not exposed.
 
 1. A lead is created.
 2. The lead is associated with a company.
@@ -89,7 +90,7 @@ A company may have multiple contacts.
 4. The lead is assigned to a sales representative.
 5. The representative views assigned leads.
 6. The representative updates the lead's status and records notes.
-7. Follow-up tasks can be created.
+7. Follow-up tasks are handled by the later Tasks module.
 8. The lead can eventually be marked Converted or Lost.
 
 Required lead statuses:
@@ -277,5 +278,5 @@ The complete application should demonstrate:
 
 ---
 
-**Status:** Workflow proposal based on project requirements — pending review.
+**Status:** Company management workflow approved and implemented under Task 02; remaining workflows are proposals based on project requirements.
 

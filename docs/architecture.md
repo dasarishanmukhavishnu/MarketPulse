@@ -1,4 +1,4 @@
-﻿# MarketPulse — System Architecture
+# MarketPulse — System Architecture
 
 ## 1. Purpose
 
@@ -6,7 +6,7 @@ This document describes the planned high-level architecture of MarketPulse.
 
 The architecture must follow the required MERN stack and support the eight functional modules defined in `project.md`.
 
-This document describes the planned system design. Task 01 implements the authentication and user-management portion; other modules remain planned.
+This document describes the planned system design. Tasks 01 and 02 implement authentication/user management and company/account management; other modules remain planned.
 
 ## 2. Architecture Style
 
@@ -89,7 +89,7 @@ Planned frontend areas:
 - User management
 - Profile
 
-The exact component hierarchy and state-management approach will be decided during frontend planning.
+The current application uses a shared `AppShell` with role-aware navigation and a workspace header for authenticated pages. A shared CSS foundation defines color, typography, spacing, surfaces, forms, tables and responsive breakpoints through native CSS custom properties; it does not add a UI framework. Page-specific CSS extends the shared components where the Company workflow needs specialized tables, filters and detail layouts.
 
 ## 5. Backend Architecture
 
@@ -251,7 +251,11 @@ These decisions should be recorded in `decisions.md` before the affected impleme
 
 ---
 
-**Status:** Partially implemented for Task 01; remaining architecture is a proposal pending review.
+**Status:** Tasks 01 and 02 are implemented; remaining architecture is a proposal pending review.
 
 
 
+
+## 15. Company and Account Management (Task 02)
+
+The Company module uses the existing Express route/controller/service/model layering and Mongoose. Company listing, filtering, sorting, and pagination are database-backed. Backend queries scope record visibility by role; Admins and Sales Managers may explicitly include archived records, Sales Representatives see only assigned companies, and Marketing Managers have read-only access to active companies. Assignments validate active Sales Representative users. Company archives retain documents and references; permanent deletion is not exposed. Company intent classification derives from the stored score; activity-based score calculation remains part of Module 5.

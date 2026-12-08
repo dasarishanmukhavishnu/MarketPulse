@@ -1,11 +1,17 @@
-﻿const express = require('express');
+const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const User = require('./models/User');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
+const companyRoutes = require('./routes/companyRoutes');
+const contactRoutes = require('./routes/contactRoutes');
+const leadRoutes = require('./routes/leadRoutes');
+const Company = require('./models/Company');
+const Contact = require('./models/Contact');
+const Lead = require('./models/Lead');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
-function createApp({ UserModel = User } = {}) {
+function createApp({ UserModel = User, CompanyModel = Company, ContactModel = Contact, LeadModel = Lead } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173', credentials: true }));
@@ -14,6 +20,9 @@ function createApp({ UserModel = User } = {}) {
   app.get('/api/health', (_req, res) => res.json({ success: true, message: 'MarketPulse API is available.' }));
   app.use('/api/auth', authRoutes({ UserModel }));
   app.use('/api/users', userRoutes({ UserModel }));
+  app.use('/api/companies', companyRoutes({ UserModel, CompanyModel }));
+  app.use('/api/contacts', contactRoutes({ UserModel, CompanyModel, ContactModel }));
+  app.use('/api/leads', leadRoutes({ UserModel, CompanyModel, ContactModel, LeadModel }));
   app.use(notFound);
   app.use(errorHandler);
   return app;

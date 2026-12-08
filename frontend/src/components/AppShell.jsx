@@ -9,12 +9,19 @@ export default function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const pageTitle = location.pathname === '/profile' ? 'My profile'
-    : location.pathname === '/users' ? 'User management'
-      : location.pathname === '/companies' ? 'Companies'
-        : location.pathname === '/companies/new' ? 'Add company'
-          : location.pathname.endsWith('/edit') ? 'Edit company'
-            : location.pathname.startsWith('/companies/') ? 'Company details' : 'Workspace';
+  const pageTitle = location.pathname.endsWith('/edit')
+    ? location.pathname.startsWith('/contacts/') ? 'Edit contact' : location.pathname.startsWith('/leads/') ? 'Edit lead' : 'Edit company'
+    : location.pathname === '/profile' ? 'My profile'
+      : location.pathname === '/users' ? 'User management'
+        : location.pathname === '/companies' ? 'Companies'
+          : location.pathname === '/companies/new' ? 'Add company'
+            : location.pathname.startsWith('/companies/') ? 'Company details'
+              : location.pathname === '/contacts' ? 'Contacts'
+                : location.pathname === '/contacts/new' ? 'Add contact'
+                  : location.pathname.startsWith('/contacts/') ? 'Contact details'
+                    : location.pathname === '/leads' ? 'Leads'
+                      : location.pathname === '/leads/new' ? 'Add lead'
+                        : location.pathname.startsWith('/leads/') ? 'Lead details' : 'Workspace';
   async function signOut() { await logout(); navigate('/login', { replace: true }); }
   return (
     <div className="app-shell">
@@ -25,6 +32,7 @@ export default function AppShell() {
           <NavLink to="/profile"><span className="nav-marker" aria-hidden="true"/>My profile</NavLink>
           <span className="nav-section-label">Accounts</span>
           <NavLink to="/companies"><span className="nav-marker" aria-hidden="true"/>Companies</NavLink>
+          {user?.role !== 'marketing_manager' && <><span className="nav-section-label">Pipeline</span><NavLink to="/contacts"><span className="nav-marker" aria-hidden="true"/>Contacts</NavLink><NavLink to="/leads"><span className="nav-marker" aria-hidden="true"/>Leads</NavLink></>}
           {user?.role === 'admin' && <><span className="nav-section-label">Administration</span><NavLink to="/users"><span className="nav-marker" aria-hidden="true"/>User management</NavLink></>}
         </nav>
         <div className="sidebar-spacer"/>

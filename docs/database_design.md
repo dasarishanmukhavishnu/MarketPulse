@@ -1,4 +1,4 @@
-﻿# MarketPulse — Database Design
+# MarketPulse — Database Design
 
 ## 1. Purpose
 
@@ -6,7 +6,7 @@ This document defines the initial MongoDB database design for MarketPulse.
 
 The project specification requires database design before complete backend implementation.
 
-The nine required collections are identified in `project.md`. The relationships and field proposals below are an initial design, not finalized Mongoose schemas.
+The nine required collections are identified in `project.md`. Task 02 approves and implements the Company schema below. Other collection relationships and field proposals remain an initial design, not finalized Mongoose schemas.
 
 ## 2. Database Technology
 
@@ -95,25 +95,29 @@ Password values must be securely hashed. Plaintext passwords must never be store
 
 ### 5.2 Companies
 
-Purpose: Store potential customer company information.
-
-Project-defined fields:
+Task 02 implements the approved Company schema. The location name used in the project specification is represented as a nested `location` document with `city`, `state`, and `country` fields.
 
 | Field | Description |
 |---|---|
-| name | Company name |
-| website | Company website |
-| industry | Business industry |
-| location | City or country |
-| employeeCount | Approximate employee strength |
-| annualRevenue | Estimated annual revenue |
-| companySize | Small, Medium or Large |
-| status | Prospect, Customer or Inactive |
-| intentScore | Calculated buying-intent score |
-| createdAt | Record creation date |
+| `name` | Required, trimmed, maximum 150 characters |
+| `website` | Optional validated HTTP/HTTPS URL |
+| `industry` | Optional free-text industry |
+| `location.city`, `location.state`, `location.country` | City, state, and country components |
+| `employeeCount` | Optional non-negative integer |
+| `annualRevenue` | Optional non-negative number |
+| `companySize` | Required enum: Small, Medium, Large |
+| `status` | Prospect, Customer, Inactive; defaults to Prospect |
+| `intentScore` | Backend-managed number from 0 through 100; defaults to 0 |
+| `intentClassification` | Derived on validation: Low, Medium, or High Intent using the approved score bands |
+| `assignedTo` | Nullable User reference; assignments target active Sales Representatives |
+| `createdBy` | Required immutable User reference set from the authenticated creator |
+| `isArchived` | Boolean; defaults to false |
+| `archivedAt` | Nullable archive timestamp |
+| `createdAt`, `updatedAt` | Mongoose timestamps |
 
-The intent score must be calculated by backend business logic.
+Intent scoring events and score updates belong to Module 5. Company APIs reject client attempts to set score/classification, creator, timestamps, or archive fields. Assignment changes use the dedicated assignment endpoint. Archived companies cannot be edited or reassigned until restored. Existing assignments remain when a representative is deactivated, but inactive users cannot receive new assignments. Partial location updates preserve omitted components; explicit null or empty values clear the selected optional value. Archiving preserves the document and existing relationships; there is no permanent Company delete endpoint.
 
+Indexes support normal and assigned-company listing with archive state and stable creation ordering. Additional filter indexes should be added only if observed query patterns require them.
 ### 5.3 Contacts
 
 Purpose: Store people associated with companies.
@@ -131,6 +135,8 @@ Project-defined fields:
 | createdAt | Creation timestamp |
 
 One company may have multiple contacts.
+
+Task 04 implements Contact fields `firstName`, `lastName`, normalized lowercase `email`, optional `phone` and `designation`, required Company reference, optional assigned Sales Representative, immutable `createdBy`, `updatedBy`, and timestamps. Contact email is indexed but not globally unique. Permanent deletion is not exposed.
 
 ### 5.4 Leads
 
@@ -155,6 +161,8 @@ Required statuses:
 - Negotiation
 - Converted
 - Lost
+
+Task 04 implements `name`, optional `source`, required `stage` (default `New`), optional non-negative `opportunityValue` and `description`, required Company and active Sales Representative references, optional Contact reference, immutable `createdBy`, `updatedBy`, timestamps, and indexes for assignment/stage and company. A referenced Contact must belong to the same Company. Permanent deletion is not exposed.
 
 Additional fields such as opportunity value, source, conversion date and assignment history require decisions before finalizing the schema.
 
@@ -308,7 +316,7 @@ Revenue pipeline calculation cannot be finalized until the lead opportunity-valu
 ## 10. Pending Database Decisions
 
 1. User-to-manager relationship.
-2. Company and lead assignment representation.
+2. Company assignment is implemented by Task 02; lead assignment representation remains pending.
 3. Whether leads can exist without contacts.
 4. Activity visitor identity and company association.
 5. Event deduplication and repeated-visit identification.
@@ -317,7 +325,7 @@ Revenue pipeline calculation cannot be finalized until the lead opportunity-valu
 8. Lead opportunity value and pipeline calculation.
 9. Task overdue handling.
 10. Notification recipient and read/unread design.
-11. Deletion, archiving and reference-retention behaviour.
+11. Company archive/restore and retention are approved in Task 02. Deletion, archiving and reference-retention behaviour for other resources remains pending.
 
 Do not create final Mongoose schemas until these decisions are reviewed.
 
@@ -336,5 +344,5 @@ Before backend implementation:
 
 ---
 
-**Status:** Initial database design proposal — not yet an approved schema.
+**Status:** Company schema approved and implemented under Task 02; other collection designs remain proposals.
 

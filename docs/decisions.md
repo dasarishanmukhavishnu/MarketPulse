@@ -1,4 +1,4 @@
-﻿# MarketPulse — Architecture Decisions and Open Questions
+# MarketPulse — Architecture Decisions and Open Questions
 
 ## 1. Purpose
 
@@ -36,6 +36,7 @@ No recommendation in this document becomes an implementation requirement until a
 | First Admin | Environment-configured bootstrap seed script |
 | JWT session | 30-minute JWT in HTTP-only SameSite Strict cookie; subject contains only the user ID; no refresh token |
 | User account retention | Admin deactivation/reactivation only; user records are not permanently deleted |
+| Company management (Task 02) | Approved Company schema, role-scoped visibility, assignment, search/filter/sort/pagination, and archive/restore rules; permanent Company deletion is not exposed |
 
 ## 3. Open Business Decisions
 
@@ -54,25 +55,36 @@ No recommendation in this document becomes an implementation requirement until a
 **Approved Task 01 security correction:** Do not expose permanent user deletion. Admins may deactivate or reactivate accounts; user records remain available to preserve historical relationships.
 
 **Status:** Approved for the Task 01 authentication module.
+### D-013: Company and Account Management
+
+**Approved Task 02 decisions:** Company size is required and uses Small/Medium/Large; status uses Prospect/Customer/Inactive and defaults to Prospect; location is stored as `location.city`, `location.state`, and `location.country`; intent classification derives from the score. `createdBy`, score/classification, timestamps, and archive fields are server-managed. Admins and Sales Managers can create/update/assign/archive/restore and explicitly request archived companies. Archive and restore are idempotent. Archived companies cannot be edited or reassigned until restored; attempts return HTTP 409. Assignments may be null or reference an active Sales Representative; deactivating an already assigned representative preserves the relationship, while new assignments to inactive users are rejected. Sales Representatives read only their assigned companies. Marketing Managers have read-only access to non-archived companies. Company archival retains the document and relationships; permanent deletion is not exposed. Partial location updates preserve omitted components; null or empty values clear a specified optional field. Pagination rejects page/limit combinations whose calculated MongoDB skip would exceed JavaScript's safe integer range. No Sales Manager reporting hierarchy is added.
+
+**Status:** Approved and implemented for Task 02.
+
+### D-014: Contact and Lead Access (Task 04)
+
+**Decision:** Admins and Sales Managers can manage Contacts and Leads globally. Sales Representatives can read and create/update Contacts only for non-archived companies assigned to them, and can read/update only Leads assigned to themselves for companies assigned to them. Lead creation and lead assignment are restricted to Admins and Sales Managers. Lead assignments target active Sales Representatives. Marketing Managers have no Contact or Lead access because the project defines no such access and these records contain sales information. Permanent deletion is not exposed so references remain valid. Contact email is normalized to lowercase but is not globally unique.
+
+**Status:** Approved for Module 3 implementation.
 ### D-002: Record-Level Access
 
 **Requirement:** Sales representatives manage assigned companies and leads. Sales managers monitor their teams.
 
-**Unresolved question:** Exact visibility boundaries for each role.
+**Resolved for Companies by Task 02:** Admin/Sales Manager global visibility, Sales Representative assignment-only visibility, and Marketing Manager read-only visibility of non-archived records. **Still unresolved:** visibility boundaries for leads and other future resources.
 
 **Recommendation:** Link sales representatives to a sales manager and enforce team and assignment-based access in backend queries.
 
-**Status:** Pending approval.
+**Status:** Pending for lead and other future-resource visibility; company visibility is approved in D-013.
 
 ### D-003: Assignment Rules
 
 **Requirement:** Sales managers assign companies and leads to representatives.
 
-**Unresolved question:** Who can reassign records, remove assignments or modify assignments after creation?
+**Resolved for Companies by Task 02:** Admins and Sales Managers may assign/unassign any company; targets must be active Sales Representatives. **Still unresolved:** assignment and reassignment rules for leads and other future resources.
 
 **Recommendation:** Define assignment and reassignment permissions explicitly for each role.
 
-**Status:** Pending approval.
+**Status:** Pending for lead and other future-resource assignment; company assignment is approved in D-013.
 
 ### D-004: Repeated Visit Detection
 
@@ -136,13 +148,13 @@ No recommendation in this document becomes an implementation requirement until a
 
 ### D-010: Company and Lead Deletion
 
-**Requirement:** Companies and campaigns may be deleted or archived. Leads and contacts have delete functionality.
+**Requirement:** `project.md` permits company deletion or archiving, campaign deletion or archiving, and lead/contact deletion. Task 02 approves archive/restore only for companies and does not expose permanent company deletion.
 
-**Unresolved question:** How should related records behave when a referenced record is deleted?
+**Unresolved question:** How should related records behave when other referenced records are deleted? Company archival and relationship retention are resolved by Task 02.
 
 **Recommendation:** Define archive, deletion and reference-retention rules before implementing destructive operations.
 
-**Status:** Pending approval.
+**Status:** Pending for relationships involving leads, contacts, and campaigns; company archive/retention rules are approved in D-013.
 
 ### D-011: Brochure Storage
 

@@ -30,6 +30,10 @@ function createUserController({ UserModel }) {
         res.json({ success: true, message: 'Password changed. Sign in again with your new password.', data: null });
       } catch (error) { next(error); }
     },
+    listAssignableUsers: async (_req, res, next) => {
+      try { const users = await UserModel.find({ role: 'sales_representative', isActive: true }).sort({ name: 1, _id: 1 }); res.json({ success: true, message: 'Assignable users retrieved.', data: { users: users.map((user) => ({ _id: user._id, name: user.name, role: user.role })) } }); }
+      catch (error) { next(error); }
+    },
     listUsers: async (_req, res, next) => {
       try { const users = await UserModel.find().sort({ createdAt: -1 }); res.json({ success: true, message: 'Users retrieved.', data: { users: users.map(publicUser) } }); }
       catch (error) { next(error); }

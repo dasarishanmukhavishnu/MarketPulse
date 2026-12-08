@@ -125,6 +125,35 @@ All successful responses use `{ success, message, data }`. Errors use `{ success
 | PATCH | `/api/users/me/password` | Authenticated | Change password after verifying current password |
 | GET / POST | `/api/users` | Admin | List users or create a user with an assigned role |
 | PATCH | `/api/users/:id` | Admin | Update a user or activate/deactivate an account |
+## Company and Account Management (Task 02)
+
+Companies are stored in MongoDB with a required name and size, optional website, industry, city/state/country, employee count and revenue, Prospect/Customer/Inactive status, backend-managed intent score and classification, optional Sales Representative assignment, immutable creator, archive state, and timestamps. Intent scoring remains in Module 5. Company records are archived and restored; permanent deletion is not exposed.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/companies` | Authenticated | Search, filter, sort and paginate visible companies |
+| POST | `/api/companies` | Admin, Sales Manager | Create a company |
+| GET | `/api/companies/:id` | Authenticated | Read a visible company; archived records require `includeArchived=true` for Admin/Sales Manager |
+| PUT | `/api/companies/:id` | Admin, Sales Manager | Update company business fields |
+| PATCH | `/api/companies/:id/assignment` | Admin, Sales Manager | Assign an active Sales Representative or pass `null` to unassign |
+| PATCH | `/api/companies/:id/archive` | Admin, Sales Manager | Archive without deleting the record |
+| PATCH | `/api/companies/:id/restore` | Admin, Sales Manager | Restore an archived record |
+| GET | `/api/users/assignable` | Admin, Sales Manager | List active Sales Representatives for company assignment |
+
+## Contact and Lead Management (Task 04)
+
+Contacts and Leads use MongoDB references to non-archived companies. Contact emails are trimmed and lowercased. Leads use the stages New, Contacted, Qualified, Proposal, Negotiation, Converted, and Lost. A Lead's optional Contact must belong to the same Company. Permanent deletion is not exposed.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET / POST | `/api/contacts` | Admin, Sales Manager; Sales Representatives within assigned companies | Search/list or create Contacts |
+| GET / PUT | `/api/contacts/:id` | Admin, Sales Manager; Sales Representatives within assigned companies | Read or update a Contact |
+| GET / POST | `/api/leads` | Admin, Sales Manager; Sales Representatives may list assigned Leads only | Search/list or create Leads (creation is manager-only) |
+| GET / PUT | `/api/leads/:id` | Admin, Sales Manager; assigned Sales Representative | Read or update a Lead |
+
+Marketing Managers have no Contact or Lead access. Sales Representatives cannot create or assign Leads. Admins and Sales Managers assign Leads to active Sales Representatives. These record-level rules are enforced by the backend and detailed in `docs/role-permissions.md`.
+
+Company listing supports `page`, `limit` (maximum 100), `search`, `industry`, `city`, `country`, `companySize`, `status`, `includeArchived`, `sortBy`, and `sortOrder`. Default ordering is `createdAt` descending with a stable ID tie-breaker. Sales Representatives see only their assignments; Marketing Managers have read-only access to active companies. Intent, creator, timestamps, and archive fields cannot be changed through company create/update requests.
 ## 6. Project Architecture
 
 The planned system contains:
@@ -200,7 +229,7 @@ Core application functionality takes priority.
 
 ## 11. Current Project Status
 
-**Current stage: Authentication and User Management implemented; remaining modules are not implemented.**
+**Current stage: Authentication and User Management, Company and Account Management, and Contact and Lead Management are implemented; remaining modules are pending.**
 
 Existing foundational files:
 
@@ -208,7 +237,7 @@ Existing foundational files:
 - `README.md` — Project overview and development status.
 - `AGENTS.md` — Instructions for AI coding agents.
 
-Authentication and user management is implemented. Other application modules remain pending.
+Authentication, company/account management, and contact/lead management are implemented. Other application modules remain pending.
 
 ## 12. Project Deliverables
 
