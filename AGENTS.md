@@ -89,4 +89,6 @@ Conclude every completed implementation task with a concise Execution Report con
 - Never assume a task is complete solely because another AI agent reports success.
 - Never implement optional extensions as if they were mandatory requirements.
 - Never fabricate data for dashboards or analytics that are required to reflect database records.
--dont print everything on panel just give exection report
+
+- Keep terminal and execution output concise. Do not print entire files, source code, or unnecessary implementation details in the output panel.
+- After completing a task, provide only a concise execution report containing
