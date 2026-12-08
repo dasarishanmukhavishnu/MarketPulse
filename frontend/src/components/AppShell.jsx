@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 const labels = {
@@ -8,19 +8,35 @@ const labels = {
 export default function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const pageTitle = location.pathname === '/profile' ? 'My profile'
+    : location.pathname === '/users' ? 'User management'
+      : location.pathname === '/companies' ? 'Companies'
+        : location.pathname === '/companies/new' ? 'Add company'
+          : location.pathname.endsWith('/edit') ? 'Edit company'
+            : location.pathname.startsWith('/companies/') ? 'Company details' : 'Workspace';
   async function signOut() { await logout(); navigate('/login', { replace: true }); }
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="/profile"><span className="brand-mark">M</span><span>MarketPulse<small>Sales intelligence</small></span></a>
+        <Link className="brand" to="/profile"><span className="brand-mark">M</span><span>MarketPulse<small>Sales workspace</small></span></Link>
         <nav aria-label="Main navigation">
-          <NavLink to="/profile">My profile</NavLink>
-          {user?.role === 'admin' && <NavLink to="/users">User management</NavLink>}
+          <span className="nav-section-label">Workspace</span>
+          <NavLink to="/profile"><span className="nav-marker" aria-hidden="true"/>My profile</NavLink>
+          <span className="nav-section-label">Accounts</span>
+          <NavLink to="/companies"><span className="nav-marker" aria-hidden="true"/>Companies</NavLink>
+          {user?.role === 'admin' && <><span className="nav-section-label">Administration</span><NavLink to="/users"><span className="nav-marker" aria-hidden="true"/>User management</NavLink></>}
         </nav>
+        <div className="sidebar-spacer"/>
         <div className="sidebar-user"><span className="avatar">{user?.name?.slice(0, 1).toUpperCase()}</span><span>{user?.name}<small>{labels[user?.role]}</small></span></div>
-        <button className="text-button signout" onClick={signOut}>Sign out</button>
       </aside>
-      <main className="content"><Outlet /></main>
+      <main className="content">
+        <header className="topbar">
+          <div className="topbar-context"><span className="topbar-dot" aria-hidden="true"/><span>Workspace</span><span aria-hidden="true">/</span><strong>{pageTitle}</strong></div>
+          <div className="topbar-actions"><div className="topbar-identity"><span className="avatar">{user?.name?.slice(0, 1).toUpperCase()}</span><span>{user?.name}<small>{labels[user?.role]}</small></span></div><button className="text-button" onClick={signOut}>Sign out</button></div>
+        </header>
+        <div className="content-inner"><Outlet /></div>
+      </main>
     </div>
   );
 }
