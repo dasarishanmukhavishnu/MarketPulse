@@ -1,261 +1,315 @@
-# MarketPulse
+# MarketPulse — B2B Account & Sales Intelligence Platform
 
-**AI-Powered B2B Sales & Marketing Intelligence Platform**
+**A MERN-based B2B application for managing companies, contacts, leads, and sales workflows.**
 
-MarketPulse is an educational B2B sales and marketing intelligence platform inspired by account-based marketing (ABM) and go-to-market (GTM) platforms such as Demandbase.
+MarketPulse is an educational full-stack project inspired by Account-Based Marketing (ABM) and Go-To-Market (GTM) platforms such as Demandbase.
 
-The application helps businesses manage potential customer companies, contacts, sales leads, website engagement, buying intent, marketing campaigns, tasks, and business analytics.
+The application provides backend services and management workflows for organizing company accounts, managing customer relationships, and controlling sales access through role-based authorization.
 
-The project uses the MERN stack and aims to demonstrate a complete, maintainable full-stack business application.
+The project emphasizes REST API design, database modeling, authentication, authorization, input validation, and maintainable backend architecture.
 
-## 1. Project Objectives
+## Key Engineering Highlights
 
-- Centralize potential customer company information.
-- Manage contacts and sales leads.
-- Record website visitor activities through a demonstration website.
-- Calculate and classify company buying intent.
-- Prioritize high-potential companies.
-- Create and monitor targeted marketing campaigns.
-- Provide data-driven sales and marketing analytics.
-- Manage follow-up tasks and notifications.
-- Implement secure authentication and role-based access control.
+- Implemented authentication and user management with JWT-based authentication, HTTP-only cookies, password hashing, and role-based access control.
+- Developed company and account management APIs with search, filtering, sorting, pagination, assignment, archiving, and restoration.
+- Built contact and lead management with MongoDB references and company-level ownership validation.
+- Enforced backend authorization at both role and record level rather than relying only on frontend route protection.
+- Applied data integrity rules to prevent invalid company-contact-lead relationships.
+- Designed the application incrementally with separate frontend, backend, and documentation responsibilities.
 
-## 2. User Roles
+## Technology Stack
 
-| Role | Main responsibilities |
+| Area | Technologies |
 |---|---|
-| Admin | User management, roles, system settings, global access and analytics |
-| Sales Manager | Manage sales representatives, assign companies and leads, monitor sales performance |
-| Sales Representative | Manage assigned companies and leads, record interactions and follow-ups |
-| Marketing Manager | Create campaigns, select target companies and monitor campaign performance |
+| Frontend | React.js, JavaScript |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| API Development | REST APIs, JSON |
+| Authentication | JWT, HTTP-only cookies, bcrypt |
+| Development Tools | Git, GitHub, Postman, VS Code |
 
-The backend must enforce authorization. Frontend route protection alone is insufficient.
-
-## 3. Core Modules
-
-1. Authentication and User Management
-2. Company and Account Management
-3. Contact and Lead Management
-4. Website Activity and Visitor Tracking
-5. Buying Intent Scoring
-6. Marketing Campaign Management
-7. Analytics Dashboard
-8. Task Management and Notifications
-
-A separate demonstration website will simulate the activities of potential customers.
-
-## 4. Technology Stack
-
-**Frontend**
-- React.js
-- JavaScript
-- HTML5 and CSS3
-- Tailwind CSS or Bootstrap
-- React Router
-- Axios or Fetch API
-- Recharts or Chart.js
-
-**Backend**
-- Node.js
-- Express.js
-- REST APIs
-- JWT authentication
-- bcrypt password hashing
-- Mongoose
-
-**Database**
-- MongoDB Atlas or local MongoDB
-
-**Additional technologies**
-- Git and GitHub
-- Postman
-- Socket.IO for real-time notifications
-- Multer where file uploads require it
-
-The primary application architecture must remain MERN.
-
-## 5. Buying Intent Scoring
-
-| Activity | Points |
-|---|---:|
-| Homepage visit | +5 |
-| Product page visit | +10 |
-| Pricing page visit | +20 |
-| Brochure download | +15 |
-| Contact form submission | +30 |
-| Repeated website visits | +10 |
-
-Intent classification:
-
-| Score | Classification |
-|---|---|
-| 0–39 | Low Intent |
-| 40–69 | Medium Intent |
-| 70–100 | High Intent |
-
-The backend calculates the score, caps it at 100, updates the company record, and prevents accidental duplicate event processing.
-
-The precise repeated-visit and deduplication rules will be documented before implementation.
-
-
-## Authentication and User Management (Task 01)
-
-Public registration creates active users with the `sales_representative` role. Public requests cannot assign privileged roles. The first admin is created with `npm run seed:admin` after setting `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, and `BOOTSTRAP_ADMIN_PASSWORD` in `backend/.env`; the seed refuses to create a second active admin. Admins can list, create, and update accounts, and activate/deactivate users. User records are retained; permanent deletion is not supported. The last active Admin cannot be demoted or deactivated.
-
-JWTs expire after 30 minutes and are sent in an HTTP-only, SameSite Strict cookie (Secure in production). The token subject contains only the user ID; current roles are loaded from MongoDB for each authenticated request. There are no refresh tokens. New passwords must contain at least 8 characters and at most 72 UTF-8 bytes, matching bcrypt's input limit. Password changes require the current password and clear the current browser's auth cookie.
-
-### Local setup
-
-1. Copy `backend/.env.example` to `backend/.env` and set `MONGODB_URI` and a random `JWT_SECRET` of at least 32 characters. Startup fails safely if either required value is missing or invalid. The server connects to MongoDB before it begins accepting API requests.
-2. In `backend/`, run `npm install`; run `npm run seed:admin` once to provision the first admin, then remove the bootstrap variables from the environment.
-3. Run `npm run dev` in `backend/`.
-4. In `frontend/`, run `npm install` and `npm run dev` in another terminal.
-
-### Authentication API
-
-All successful responses use `{ success, message, data }`. Errors use `{ success, message, errors }`.
-
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| POST | `/api/auth/register` | Public | Create a sales representative account and sign in |
-| POST | `/api/auth/login` | Public | Sign in |
-| POST | `/api/auth/logout` | Public | Clear the auth cookie |
-| GET | `/api/auth/me` | Authenticated | Return the current user |
-| GET / PUT | `/api/users/me` | Authenticated | View or update own name/email |
-| PATCH | `/api/users/me/password` | Authenticated | Change password after verifying current password |
-| GET / POST | `/api/users` | Admin | List users or create a user with an assigned role |
-| PATCH | `/api/users/:id` | Admin | Update a user or activate/deactivate an account |
-## Company and Account Management (Task 02)
-
-Companies are stored in MongoDB with a required name and size, optional website, industry, city/state/country, employee count and revenue, Prospect/Customer/Inactive status, backend-managed intent score and classification, optional Sales Representative assignment, immutable creator, archive state, and timestamps. Intent scoring remains in Module 5. Company records are archived and restored; permanent deletion is not exposed.
-
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| GET | `/api/companies` | Authenticated | Search, filter, sort and paginate visible companies |
-| POST | `/api/companies` | Admin, Sales Manager | Create a company |
-| GET | `/api/companies/:id` | Authenticated | Read a visible company; archived records require `includeArchived=true` for Admin/Sales Manager |
-| PUT | `/api/companies/:id` | Admin, Sales Manager | Update company business fields |
-| PATCH | `/api/companies/:id/assignment` | Admin, Sales Manager | Assign an active Sales Representative or pass `null` to unassign |
-| PATCH | `/api/companies/:id/archive` | Admin, Sales Manager | Archive without deleting the record |
-| PATCH | `/api/companies/:id/restore` | Admin, Sales Manager | Restore an archived record |
-| GET | `/api/users/assignable` | Admin, Sales Manager | List active Sales Representatives for company assignment |
-
-## Contact and Lead Management (Task 04)
-
-Contacts and Leads use MongoDB references to non-archived companies. Contact emails are trimmed and lowercased. Leads use the stages New, Contacted, Qualified, Proposal, Negotiation, Converted, and Lost. A Lead's optional Contact must belong to the same Company. Permanent deletion is not exposed.
-
-| Method | Endpoint | Access | Purpose |
-|---|---|---|---|
-| GET / POST | `/api/contacts` | Admin, Sales Manager; Sales Representatives within assigned companies | Search/list or create Contacts |
-| GET / PUT | `/api/contacts/:id` | Admin, Sales Manager; Sales Representatives within assigned companies | Read or update a Contact |
-| GET / POST | `/api/leads` | Admin, Sales Manager; Sales Representatives may list assigned Leads only | Search/list or create Leads (creation is manager-only) |
-| GET / PUT | `/api/leads/:id` | Admin, Sales Manager; assigned Sales Representative | Read or update a Lead |
-
-Marketing Managers have no Contact or Lead access. Sales Representatives cannot create or assign Leads. Admins and Sales Managers assign Leads to active Sales Representatives. These record-level rules are enforced by the backend and detailed in `docs/role-permissions.md`.
-
-Company listing supports `page`, `limit` (maximum 100), `search`, `industry`, `city`, `country`, `companySize`, `status`, `includeArchived`, `sortBy`, and `sortOrder`. Default ordering is `createdAt` descending with a stable ID tie-breaker. Sales Representatives see only their assignments; Marketing Managers have read-only access to active companies. Intent, creator, timestamps, and archive fields cannot be changed through company create/update requests.
-## 6. Project Architecture
-
-The planned system contains:
-
-- A React application for the MarketPulse management interface.
-- An Express and Node.js backend providing REST APIs and business logic.
-- MongoDB for persistent application data.
-- A demonstration website that records visitor activity through the backend.
-
-The detailed architecture, workflows, database relationships, and unresolved design decisions are maintained in the `docs/` directory.
-
-## 7. Repository Structure
-
-The planned repository structure is:
+## System Architecture
 
 ```text
-MarketPulse/
-├── AGENTS.md
-├── README.md
-├── project.md
-├── docs/
-│   ├── architecture.md
-│   ├── workflows.md
-│   ├── database_design.md
-│   ├── decisions.md
-│   └── role-permissions.md
-├── frontend/
-├── backend/
-└── demo-website/
+                React Frontend
+                      |
+                      | HTTP Requests
+                      v
+              Express REST API
+                      |
+          Authentication & Authorization
+                      |
+              Business Logic
+                      |
+               Mongoose ODM
+                      |
+                  MongoDB
 ```
 
-This is the planned structure. Application source folders will be created during their respective development milestones.
+The backend is responsible for authentication, authorization, input validation, business rules, and database operations.
 
-## 8. Development Milestones
+## Implemented Modules
 
-| Milestone | Scope |
+### 1. Authentication & User Management
+
+Implemented secure authentication and account management.
+
+**Key engineering decisions:**
+
+- JWT-based authentication using HTTP-only cookies.
+- Password hashing with bcrypt.
+- Role-based access control enforced by backend middleware.
+- Current user roles loaded from MongoDB for authenticated requests.
+- Public registration restricted to the Sales Representative role.
+- Admin provisioning through a protected seed command.
+- Account activation and deactivation instead of permanent deletion.
+- Protection against demoting or deactivating the last active Admin.
+
+**Authentication API**
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | `/api/auth/register` | Public |
+| POST | `/api/auth/login` | Public |
+| POST | `/api/auth/logout` | Public |
+| GET | `/api/auth/me` | Authenticated |
+| GET / PUT | `/api/users/me` | Authenticated |
+| PATCH | `/api/users/me/password` | Authenticated |
+| GET / POST | `/api/users` | Admin |
+| PATCH | `/api/users/:id` | Admin |
+
+JWT tokens expire after 30 minutes and are delivered through an HTTP-only, SameSite Strict cookie, with Secure enabled in production.
+
+### 2. Company & Account Management
+
+Implemented company management with ownership, visibility, and lifecycle controls.
+
+**Company data includes:**
+
+- Company name, size, website, and industry.
+- Location information.
+- Employee count and revenue.
+- Prospect, Customer, and Inactive status.
+- Sales Representative assignment.
+- Creator information and timestamps.
+- Archive and restoration state.
+
+**Key functionality:**
+
+- Search, filter, sort, and paginate company records.
+- Assign companies to active Sales Representatives.
+- Restrict Sales Representatives to their assigned companies.
+- Archive and restore company records without permanent deletion.
+- Protect backend-managed fields from unauthorized updates.
+
+**Company API**
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET | `/api/companies` | Authenticated |
+| POST | `/api/companies` | Admin, Sales Manager |
+| GET | `/api/companies/:id` | Authenticated |
+| PUT | `/api/companies/:id` | Admin, Sales Manager |
+| PATCH | `/api/companies/:id/assignment` | Admin, Sales Manager |
+| PATCH | `/api/companies/:id/archive` | Admin, Sales Manager |
+| PATCH | `/api/companies/:id/restore` | Admin, Sales Manager |
+| GET | `/api/users/assignable` | Admin, Sales Manager |
+
+Company listing supports pagination, search, filtering, and configurable sorting.
+
+### 3. Contact & Lead Management
+
+Implemented contact and lead management using MongoDB references.
+
+**Contacts:**
+- Linked to existing, non-archived companies.
+- Email addresses are trimmed and normalized to lowercase.
+- Access is restricted according to user roles and company assignments.
+
+**Leads:**
+- Associated with companies and optionally with contacts.
+- Contact-company relationships are validated.
+- Lead stages include New, Contacted, Qualified, Proposal, Negotiation, Converted, and Lost.
+- Lead creation and assignment are restricted to authorized roles.
+
+**Contact & Lead API**
+
+| Method | Endpoint | Access |
+|---|---|---|
+| GET / POST | `/api/contacts` | Admin, Sales Manager; assigned Sales Representatives |
+| GET / PUT | `/api/contacts/:id` | Admin, Sales Manager; assigned Sales Representatives |
+| GET / POST | `/api/leads` | Admin, Sales Manager; Sales Representatives can list assigned leads |
+| GET / PUT | `/api/leads/:id` | Admin, Sales Manager; assigned Sales Representative |
+
+Marketing Managers do not have Contact or Lead access. Sales Representatives cannot create or assign Leads.
+
+Detailed permission rules are documented in `docs/role-permissions.md`.
+
+## User Roles & Authorization
+
+| Role | Responsibilities |
 |---|---|
-| 1. Planning | Requirements, workflows, architecture, database design and wireframes |
-| 2. Frontend | React setup, navigation, layouts, dashboard and company screens |
-| 3. Backend | Express setup, MongoDB connection, schemas and REST APIs |
-| 4. Authentication | Registration, login, JWT and role-based authorization |
-| 5. Core functionality | Contacts, leads, activity tracking, intent scoring and campaigns |
-| 6. Advanced functionality | Analytics, tasks, notifications and Socket.IO |
-| 7. Testing and deployment | API and frontend testing, bug fixing, documentation and deployment |
+| Admin | User management, role administration, company management, and system access |
+| Sales Manager | Manage companies, contacts, leads, and sales assignments |
+| Sales Representative | Work with assigned companies and leads |
+| Marketing Manager | Read-only access to active company information |
 
-Development will proceed incrementally. Database design must be reviewed before complete backend implementation.
+Authorization is enforced by the backend, including record-level access restrictions.
 
-## 9. Quality and Security Expectations
+## How to Run Locally
 
-- Validate user input on the backend.
-- Hash passwords; never store plaintext passwords.
-- Protect private APIs and enforce role-based authorization.
-- Keep secrets in environment variables.
-- Use appropriate MongoDB references, validation, timestamps and indexes.
-- Implement centralized error handling.
-- Validate MongoDB ObjectIds and handle missing records.
-- Use server-side pagination for large datasets.
-- Avoid hardcoded dashboard metrics.
-- Provide loading, error and success states in the frontend.
-- Test APIs independently before frontend integration.
+### Prerequisites
 
-## 10. Optional Future Extensions
+- Node.js and npm
+- MongoDB Atlas account or local MongoDB instance
+- Git
 
-These are not part of the mandatory initial implementation:
+### 1. Clone the repository
 
-- AI-powered company activity summaries.
-- AI sales assistant.
-- Natural-language company search.
-- Advanced buying-intent scoring.
-- AI campaign generator.
+```bash
+git clone https://github.com/dasarishanmukhavishnu/MarketPulse.git
+cd MarketPulse
+```
 
-Core application functionality takes priority.
+### 2. Configure the backend environment
 
-## 11. Current Project Status
+Copy the example environment file:
 
-**Current stage: Authentication and User Management, Company and Account Management, and Contact and Lead Management are implemented; remaining modules are pending.**
+```bash
+cd backend
+cp .env.example .env
+```
 
-Existing foundational files:
+Configure the required values in `backend/.env`:
 
-- `project.md` — Original project requirements and specification.
-- `README.md` — Project overview and development status.
-- `AGENTS.md` — Instructions for AI coding agents.
+```env
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_random_secret_at_least_32_characters
+```
 
-Authentication, company/account management, and contact/lead management are implemented. Other application modules remain pending.
+For initial Admin provisioning, also configure:
 
-## 12. Project Deliverables
+```env
+BOOTSTRAP_ADMIN_NAME=Your Admin Name
+BOOTSTRAP_ADMIN_EMAIL=admin@example.com
+BOOTSTRAP_ADMIN_PASSWORD=your_secure_password
+```
 
-- Complete GitHub repository.
-- Project and architecture documentation.
-- Database design and relationships.
-- REST API documentation.
-- Postman collection.
-- Environment configuration example.
-- Deployed application.
-- Project presentation.
-- Demonstration video.
+Use your own credentials. Never commit `.env` files or secrets to GitHub.
 
-Never commit passwords, API keys, database credentials, or other secrets.
+### 3. Install backend dependencies
+
+```bash
+npm install
+```
+
+### 4. Create the first Admin account
+
+```bash
+npm run seed:admin
+```
+
+After successful provisioning, remove the bootstrap variables from the environment.
+
+### 5. Start the backend
+
+```bash
+npm run dev
+```
+
+### 6. Start the frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend development server will display its local URL in the terminal.
+
+## API Response Structure
+
+Successful responses follow:
+
+```json
+{
+  "success": true,
+  "message": "Operation completed successfully",
+  "data": {}
+}
+```
+
+Error responses follow:
+
+```json
+{
+  "success": false,
+  "message": "Request failed",
+  "errors": []
+}
+```
+
+## Security & Data Integrity
+
+The project incorporates the following backend safeguards:
+
+- Passwords are hashed before storage.
+- Authentication uses HTTP-only cookies.
+- Private APIs require authentication.
+- Role-based and record-level authorization are enforced server-side.
+- User input and MongoDB identifiers are validated.
+- Company, contact, and lead relationships are checked.
+- Archived records are handled through explicit lifecycle operations.
+- Sensitive configuration is managed through environment variables.
+- User records are retained rather than permanently deleted through the API.
+- The last active Admin cannot be demoted or deactivated.
+
+## Roadmap
+
+The next development priorities are:
+
+1. **Website Activity & Visitor Tracking:** Build event ingestion APIs to capture and store simulated website engagement.
+2. **Buying Intent Scoring:** Implement backend scoring rules to classify company engagement and prioritize potential accounts.
+3. **Campaigns & Analytics:** Extend the application with targeted campaign management and business performance analytics.
+
+Advanced AI-powered summaries, sales assistance, and natural-language search are optional future extensions, not currently implemented functionality.
+
+## Current Project Status
+
+<escape>| Module | Status |
+|---|---|
+| Authentication & User Management | Implemented |
+| Company & Account Management | Implemented |
+| Contact & Lead Management | Implemented |
+| Website Activity & Visitor Tracking | Pending |
+| Buying Intent Scoring | Pending |
+| Marketing Campaign Management | Pending |
+| Analytics Dashboard | Pending |
+| Tasks & Notifications | Pending |
+</escape>
+
+The current implementation focuses on the foundational backend modules, with additional business functionality planned for subsequent development.
+
+## Project Documentation
+
+The repository includes supporting documentation:
+
+- `project.md` — Project requirements and specification.
+- `AGENTS.md` — Development instructions for AI coding agents.
+- `docs/` — Architecture, workflows, database design, decisions, and role permissions.
+
+## Author
+
+**Shanmukha Vishnu Dasari**
+
+B.Tech — Artificial Intelligence & Data Science
+
+GitHub: [dasarishanmukhavishnu](https://github.com/dasarishanmukhavishnu)
+
+LinkedIn: [Shanmukha Vishnu Dasari](https://www.linkedin.com/in/dasari-shanmukha-vishnu)
 
 ---
 
 **Build. Analyze. Prioritize. Convert.**
-
-
-
